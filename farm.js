@@ -171,7 +171,8 @@ async function startLettuce(){
  ort.env.wasm.wasmPaths=new URL('./',location.href).href;
  return ort.InferenceSession.create('lettuce-v1.onnx',{executionProviders:['wasm']})
 }
-$('inspect').onclick=async()=>{
+$('inspect').onclick=()=>screenLeaf(false);
+async function screenLeaf(forCloud){
  clearReport();const out=$('finding');$('plant').disabled=$('attach').disabled=true;
  for(const id of ['inspect','photo','describe'])$(id).disabled=true;
  out.textContent='กำลังโหลดและวิเคราะห์ภาพในเครื่อง…';
@@ -188,9 +189,9 @@ $('inspect').onclick=async()=>{
  out.textContent='MobileNetV2 · คะแนน 3 กลุ่มแรก\n'+scores.slice(0,3).map(([v,name])=>name+' '+(v*100).toFixed(1)+'%').join('\n')+'\nคะแนนไม่ยืนยันโรค โมเดลไม่มีคลาส INSV, Pythium หรืออาการบวมน้ำ และอาจจัดภาพเหล่านี้ผิดกลุ่ม\n\n'+leafColors()
  await finishReport(scores);
  }catch(e){lettuceSession=null;out.textContent='เกิดข้อผิดพลาดในการโหลดหรือรันโมเดล ลองเชื่อมต่ออินเทอร์เน็ตแล้วกดอีกครั้ง\n'+leafColors()}
- finally{showResult('finding',!snapshot);$('plant').disabled=$('attach').disabled=false;for(const id of ['inspect','photo','describe'])$(id).disabled=false}
+ finally{if(!forCloud||!snapshot)showResult('finding',!snapshot);$('plant').disabled=$('attach').disabled=false;for(const id of ['inspect','photo','describe'])$(id).disabled=false}
 };
-let snapshot='',detector,weights,topGroup;
+let detectionContext='',snapshot='',detector,weights,topGroup;
 const modelCache='agririsk-vision-v1',modelPath='./user-lettuce-yolo11.onnx';
 async function loadWeights(file){
  if(!file)return;
@@ -236,6 +237,8 @@ async function detect(){
  ctx.font='bold 22px sans-serif';ctx.fillRect(Math.max(0,r.x),Math.max(0,r.y),34,30);ctx.fillStyle='#081523';ctx.fillText(keep.length,Math.max(0,r.x)+4,Math.max(0,r.y)+23);
  if(keep.length===15)break
  }
+ const pct=z=>Math.round(100*Math.min(1,Math.max(0,z)));
+ detectionContext='YOLO11n กรอบ [ซ้าย,บน,ขวา,ล่าง] เป็น % จากมุมซ้ายบนภาพจริง เกณฑ์ 35%: '+(keep.slice(0,8).map(r=>names[r.k]+' '+Math.round(r.score*100)+'% ['+[pct((r.x-(640-w)/2)/w),pct((r.y-(640-h)/2)/h),pct((r.x+r.w-(640-w)/2)/w),pct((r.y+r.h-(640-h)/2)/h)].join(',')+']').join('; ')||'ไม่มีกรอบผ่านเกณฑ์');
  c.hidden=false;
  $('boxes').textContent='YOLO11n · เกณฑ์ 35%\n'+(keep.map((r,i)=>(i+1)+'. คล้าย'+names[r.k]+' '+Math.round(100*r.score)+'%').join('\n')||'ไม่มีกรอบผ่านเกณฑ์ ยังสรุปว่าใบปกติไม่ได้');
 }
@@ -243,7 +246,7 @@ async function finishReport(scores){
  topGroup=scores[0][1];const row=data.rows.at(-1);
  const live=$('plant').selectedIndex===1&&!showDemo()&&data.live&&row&&now()-row.ts<60;
  snapshot=$('plant').value+' · '+new Date().toLocaleString('th-TH')+'\n'+(live?'MQTT '+time(row.ts)+' · '+metrics.filter(([k])=>Number.isFinite(row[k])).map(([k,title,u])=>title+' '+fmt(row[k],k)+u).join(' · '):$('plant').selectedIndex===1?'ไม่มีข้อมูลสดที่ใช้ได้ · ตรวจเฉพาะภาพ':'ตรวจเฉพาะภาพ');
- if(weights)try{await detect()}catch{detector=null;$('boxes').textContent='YOLO11n ไม่พร้อม · ใช้ผล MobileNetV2 เท่านั้น'}
+ if(weights)try{await detect()}catch{detectionContext='YOLO11n ทำงานไม่สำเร็จ';detector=null;$('boxes').textContent='YOLO11n ไม่พร้อม · ใช้ผล MobileNetV2 เท่านั้น'}
  guide();$('saveReport').disabled=false
 }
 function guide(){
