@@ -145,7 +145,7 @@ async function analyzeLeafOrTrend(leaf){
  const content=leaf?[{type:'text',value:'Describe visible lettuce leaf symptoms, uncertainty and follow-up checks. No definitive diagnosis. '+$('focus').value+' '+snapshot},{type:'image',value:$('preview')}]:[{type:'text',value:'Suggest field checks for this lettuce sensor range and change. No diagnosis. '+stats}];
  out.textContent=(leaf?'':stats+'\n')+await model.prompt([{role:'user',content}])
  }catch{out.textContent=(leaf?leafColors()+'\n':'')+'AI บนอุปกรณ์ไม่พร้อมใช้งานในเบราว์เซอร์นี้ ยังไม่มีผลวิเคราะห์'}
- finally{model?.destroy();button.disabled=false;if(leaf){$("photo").disabled=false;$("inspect").disabled=false}}
+ finally{showResult(leaf?"extra":"answer",out.textContent.includes("ไม่พร้อมใช้งาน"));model?.destroy();button.disabled=false;if(leaf){$("photo").disabled=false;$("inspect").disabled=false}}
 }
 $('review').onclick=()=>analyzeLeafOrTrend(false);
 $('describe').onclick=()=>analyzeLeafOrTrend(true);
@@ -188,7 +188,7 @@ $('inspect').onclick=async()=>{
  out.textContent='MobileNetV2 · คะแนน 3 กลุ่มแรก\n'+scores.slice(0,3).map(([v,name])=>name+' '+(v*100).toFixed(1)+'%').join('\n')+'\nคะแนนไม่ยืนยันโรค โมเดลไม่มีคลาส INSV, Pythium หรืออาการบวมน้ำ และอาจจัดภาพเหล่านี้ผิดกลุ่ม\n\n'+leafColors()
  await finishReport(scores);
  }catch(e){lettuceSession=null;out.textContent='เกิดข้อผิดพลาดในการโหลดหรือรันโมเดล ลองเชื่อมต่ออินเทอร์เน็ตแล้วกดอีกครั้ง\n'+leafColors()}
- finally{$('plant').disabled=$('attach').disabled=false;for(const id of ['inspect','photo','describe'])$(id).disabled=false}
+ finally{showResult('finding',!snapshot);$('plant').disabled=$('attach').disabled=false;for(const id of ['inspect','photo','describe'])$(id).disabled=false}
 };
 let snapshot='',detector,weights,topGroup;
 const modelCache='agririsk-vision-v1',modelPath='./user-lettuce-yolo11.onnx';
@@ -207,6 +207,7 @@ $('attach').onchange=async()=>{
  try{await (await caches.open(modelCache)).put(modelPath,new Response(weights))}catch{$('loaded').textContent+=' · ใช้ได้เฉพาะรอบนี้'}
 };
 function clearReport(){
+ for(const k of ['finding','extra','cloudReply'])$('open-'+k).hidden=true;
  $('cloudReply').textContent='';snapshot='';$('guide').textContent=$('boxes').textContent=$('extra').textContent='';$('saveReport').disabled=$('overlay').hidden=true;
  $('sourceInfo').textContent=$('plant').selectedIndex===1?'แนบเฉพาะ MQTT สดจาก T-01 เมื่อมีข้อมูล':'ตรวจเฉพาะภาพ · ไม่แนบค่าเซนเซอร์';
 }
@@ -251,7 +252,49 @@ function guide(){
  const advice=[initial,'ตรวจทางน้ำและบันทึกการให้ปุ๋ย เทียบความชื้นและ EC กับเกณฑ์ของแปลงก่อนปรับ','นับต้นที่มีอาการและทำเครื่องหมายจุดที่พบ ภาพเดียวไม่ยืนยันการแพร่กระจาย','ถ่ายทั้งต้น ใต้ใบ และขอบแผลในแสงธรรมชาติ วางไม้บรรทัดข้างรอยเพื่อเทียบขนาด'];
  $('guide').textContent=snapshot+'\n\nแผนตรวจเบื้องต้นจากกฎ\nตอนนี้ · '+advice[$('focus').selectedIndex]+'\nภายใน 24 ชม. · จดตำแหน่งและจำนวนใบที่มีอาการ\n48–72 ชม. · ถ่ายมุมเดิมแล้วเทียบขนาดรอย ถ้าลุกลามเร็วให้ปรึกษานักวิชาการทันที'
 }
-$('focus').onchange=()=>{$('cloudReply').textContent='';$('extra').textContent='';guide()};
+$('focus').onchange=()=>{$('open-extra').hidden=$('open-cloudReply').hidden=true;$('cloudReply').textContent='';$('extra').textContent='';guide()};
 $('saveReport').onclick=()=>{
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+['guide','boxes','finding','extra','cloudReply'].map(id=>$(id).textContent).join('\n\n')],{type:'text/plain;charset=utf-8'}));a.download='Plant-Doctor-'+now()+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
+
+function showResult(key,failed=false){
+ const modal=$('resultModal'),body=$('resultBody'),opener=$('open-'+key);
+ const source={finding:'PLANT DOCTOR  /  ONNX',cloudReply:'AI MODULE  /  CLOUD',extra:'AI MODULE  /  DEVICE',answer:'FIELD ANALYSIS'}[key];
+ const titles={finding:'ผลตรวจสุขภาพใบ',cloudReply:'ผลวิเคราะห์จาก AI',extra:'คำอธิบายเพิ่มเติม',answer:'แนวโน้มแปลง'};
+ opener.hidden=false;opener.textContent=failed?'ดูสาเหตุอีกครั้ง':'ดูผลอีกครั้ง';
+ opener.onclick=()=>showResult(key,failed);
+ if(document.querySelector('dialog[open]'))return;
+ $('resultTitle').textContent=failed?'วิเคราะห์ไม่สำเร็จ':titles[key];
+ $('resultSource').textContent=source;
+ modal.classList.toggle('failed',failed);body.replaceChildren();
+ function block(title,text){
+ if(!text)return;
+ const box=document.createElement('section'),p=document.createElement('p');
+ if(title){const h=document.createElement('h3');h.textContent=title;box.append(h)}
+ p.textContent=text;box.append(p);body.append(box)
+ }
+ if(failed)block('สถานะการตรวจ',$(key).textContent);
+ else if(key==='cloudReply'){
+ block('ข้อมูลที่ใช้',snapshot);
+ for(const part of $(key).textContent.split('\n\n').slice(1)){
+ const [label,...lines]=part.split('\n');block(lines.length?label:'',lines.join('\n')||label)
+ }
+ }else if(key==='finding'){
+ block('ข้อมูลที่ใช้',snapshot);
+ const canvas=$('overlay');
+ if(!canvas.hidden){
+ const picture=document.createElement('img');picture.src=canvas.toDataURL();picture.alt='ตำแหน่งที่ตรวจพบจาก YOLO11n';body.append(picture);
+ block('ตำแหน่งที่ตรวจพบ',$('boxes').textContent)
+ }
+ const [scores,colors]=$('finding').textContent.split('\n\n');
+ block('ผลคัดกรอง',scores);block('แผนติดตาม',$('guide').textContent.slice(snapshot.length).trim());block('การวิเคราะห์สี',colors)
+ }else block('',$(key).textContent);
+ $('exportResult').hidden=failed||key==='answer'||!snapshot;
+ modal.showModal();body.scrollTop=0;
+}
+$('exportResult').onclick=()=>$('saveReport').click();
+for(const id of ['dismissResult','doneResult'])$(id).onclick=()=>$('resultModal').close();
+$('resultModal').onclick=e=>{
+ const r=e.currentTarget.getBoundingClientRect();
+ if(e.target===e.currentTarget&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))e.currentTarget.close()
+};

@@ -24,7 +24,7 @@
  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
  const context=[snapshot,$('focus').value,$('boxes').textContent,$('finding').textContent].join('\n').slice(0,1800);
  if(!confirm('ส่งภาพใบที่ย่อแล้วและข้อมูลด้านล่างผ่าน Cloudflare ไปยัง OpenAI API หรือไม่ มีค่าใช้จ่ายตามการใช้งาน\n\n'+context))return;
- busy=true;sync();password.value='';
+ let succeeded=false;busy=true;sync();password.value='';
  const lock=['photo','inspect','plant','focus','describe','attach','saveReport'].map($);
  const states=lock.map(el=>el.disabled);lock.forEach(el=>el.disabled=true);
  out.textContent='กำลังตรวจภาพและข้อมูลที่เลือก…';
@@ -33,8 +33,8 @@
  const result=await r.json();
  if(!r.ok){out.textContent=messages[result.error]||'ไม่สามารถประมวลผลคำขอนี้ได้';return}
  const labels={observed:'สิ่งที่เห็น',cause:'สาเหตุที่ควรตรวจ',sensor:'ข้อมูลแปลง',now:'ตอนนี้',day:'ภายใน 24 ชั่วโมง',follow:'ติดตาม 48–72 ชั่วโมง',confirm:'ตรวจยืนยัน'};
- out.textContent='AI Module · ผลคัดกรองเบื้องต้น\n\n'+Object.entries(labels).map(([k,v])=>v+'\n'+result[k]).join('\n\n')
+ succeeded=true;out.textContent='AI Module · ผลคัดกรองเบื้องต้น\n\n'+Object.entries(labels).map(([k,v])=>v+'\n'+result[k]).join('\n\n')
  }catch{out.textContent='การเชื่อมต่อขัดข้องหรือหมดเวลา ยังไม่ทราบผลการวิเคราะห์'}
- finally{busy=false;lock.forEach((el,i)=>el.disabled=states[i]);sync()}
+ finally{showResult("cloudReply",!succeeded);busy=false;lock.forEach((el,i)=>el.disabled=states[i]);sync()}
  }
 })();
