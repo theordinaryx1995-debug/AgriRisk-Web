@@ -72,12 +72,15 @@ button.reopen{color:#bdf76c;border-color:#537754;background:#172f31}
 @media(max-height:480px){.resultTop,.resultActions{padding:4px 12px}#resultSource{display:none}}
 section.nutrients{display:block;margin:18px 0;padding:18px 20px}
 .nutrients .row{flex-wrap:wrap}
-#npkSwitch{font-size:14px;color:#ccdae6;cursor:pointer}
-#npkMock{width:18px;height:18px;accent-color:var(--lime);vertical-align:middle}
-#npkSource.example{background:#493719;color:#ffdb85}
 #npk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
 #npk div{border-radius:12px;background:#0a1825;padding:12px;color:#b5cada}
 #npk b{color:#bcf866;margin-right:6px;font-size:18px}
 #npk strong{display:block;font-size:20px;color:white;font-weight:600}
 #npkNote{line-height:1.6;color:#b9cbd9}
 @media(max-width:600px){section.nutrients{padding:14px}#npk{gap:5px}#npk div{font-size:12px;padding:8px 4px;text-align:center}#npk b{display:block;margin:0}#npk strong{font-size:14px;overflow-wrap:anywhere}#npkNote{font-size:13px}}
+
+#nutrientPanel[hidden],#soilRef[hidden]{display:none}
+#soilRef{color:#87ddc8;font-size:14px;margin-top:8px;width:fit-content}
+#cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+#cards .card:last-child{grid-column:auto}
+@media(max-width:760px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}#cards .card:last-child{grid-column:1/-1}#npk strong{font-size:13px}}

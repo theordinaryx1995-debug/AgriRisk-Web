@@ -2,9 +2,7 @@ const $=id=>document.getElementById(id),icon=name=>'<i data-lucide="'+name+'"></
 const metrics=[
  ['m','ความชื้นดิน','%','droplets','#5cdeff'],
  ['st','อุณหภูมิดิน','°C','thermometer','#ffae69'],
- ['h','ความชื้นอากาศ','%','cloud-rain','#6fe3ad'],
  ['ec','ค่าการนำไฟฟ้า','µS/cm','zap','#bc9aff'],
- ['t','อุณหภูมิอากาศ','°C','sun','#dc7836']
 ];
 let data={rows:[]},selected=0,choice=localStorage.agririskMode||'real',unavailable=false,ai=false;
 const time=ts=>new Date(ts*1000).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
@@ -12,7 +10,7 @@ const fmt=(v,k)=>v==null?'—':v.toFixed(k==='ec'?0:1);
 function sample(now){
  return Array.from({length:289},(_,i)=>{
  const wave=(a,b)=>Math.sin(i/a+b)+.35*Math.sin(i/2+b)+.14*Math.cos(i*2);
- return {ts:now-(288-i)*300,m:65+wave(11,1)*6,st:26+wave(16,2)*2,h:73+wave(13,3)*7,ec:1250+wave(19,4)*90,t:30+wave(20,2)*3};
+ return {ts:now-(288-i)*300,m:65+wave(11,1)*6,st:26+wave(16,2)*2,ec:1250+wave(19,4)*90};
  });
 }
 function graph(rows,metric,now,mini){
@@ -60,7 +58,7 @@ function render(){
  const [k,title,u,,c]=metrics[selected];
  $('legend').innerHTML=`<b style="background:${c}"></b>${title} (${u}) · ${demo?'ตัวอย่าง':'T-01'}`;
  $('chart').innerHTML=graph(rows,metrics[selected],now,false);
- $('system').innerHTML=[['radio','Smart Probe',data.live?'รับข้อมูลสด':data.offline?'ออฟไลน์':'รอข้อมูล'],['database','ประวัติ 7 วัน',unavailable?'ขาดการเชื่อมต่อ':data.rows.length.toLocaleString()+' รายการ'],['wifi','MQTT',data.broker?'เชื่อมต่อแล้ว':'กำลังเชื่อมต่อ'],['thermometer','อุณหภูมิอากาศ'+(demo?' (ตัวอย่าง)':''),fmt(cur?.t,'t')+' °C']].map(([ic,n,v])=>'<div>'+icon(ic)+n+'<strong>'+v+'</strong></div>').join('');
+ $('system').innerHTML=[['radio','Smart Probe',data.live?'รับข้อมูลสด':data.offline?'ออฟไลน์':'รอข้อมูล'],['database','ประวัติ 7 วัน',unavailable?'ขาดการเชื่อมต่อ':data.rows.length.toLocaleString()+' รายการ'],['wifi','MQTT',data.broker?'เชื่อมต่อแล้ว':'กำลังเชื่อมต่อ']].map(([ic,n,v])=>'<div>'+icon(ic)+n+'<strong>'+v+'</strong></div>').join('');
  $('notice').textContent=unavailable?'ติดต่อเซิร์ฟเวอร์ไม่ได้':(data.broker?'เชื่อมต่อ MQTT แล้ว':'กำลังรอการเชื่อมต่อ MQTT')+' · '+(data.issue||(data.live?'มีข้อมูลสด':'ยังไม่มีข้อมูลสด'));
  $('history').innerHTML=data.rows.length?'<table><tr><th>เวลาวัด</th>'+metrics.map(m=>'<th>'+m[1]+' ('+m[2]+')</th>').join('')+'</tr>'+data.rows.slice(-5).reverse().map(r=>'<tr><td>'+new Date(r.ts*1000).toLocaleString('th-TH')+'</td>'+metrics.map(([key])=>'<td>'+fmt(r[key],key)+'</td>').join('')+'</tr>').join('')+'</table>':unavailable?'ติดต่อเซิร์ฟเวอร์ไม่ได้':'ยังไม่มีค่าจากหัววัดใน 7 วันที่ผ่านมา';
  fieldTools(cur,rows,demo);lucide.createIcons();
@@ -75,7 +73,7 @@ const topic='ppsfarm/hx7q2/probe1', cache='agririsk:'+topic;
 const now=()=>Math.floor(Date.now()/1000);
 try{const saved=JSON.parse(localStorage.getItem(cache));if(Array.isArray(saved))data.rows=saved}catch{}
 function update(){
- data.rows=data.rows.filter(r=>r.ts>=now()-604800&&r.ts<=now()+10);
+ data.rows=data.rows.filter(r=>[r.m,r.st,r.ec,r.n,r.p,r.k].some(Number.isFinite)&&r.ts>=now()-604800&&r.ts<=now()+10);
  const last=data.rows.at(-1);
  data.live=!!(data.broker&&!data.offline&&last&&now()-last.ts<60);
  render();
@@ -93,52 +91,47 @@ client.on('message',(name,buf,packet)=>{
  if(!Number.isSafeInteger(v?.ts)||v.ts<now()-90||v.ts>now()+10||data.rows.some(r=>r.ts===v.ts))return;
  const range=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max?x:null;
  const soil=v.ok===true;
- const r={...Object.fromEntries(["n","p","k"].map(k=>[k,soil&&v.npkOk!==false?range(v[k],0,65535):null])),ts:v.ts,m:soil?range(v.m,0,100):null,st:soil?range(v.st,-40,100):null,ec:soil?range(v.ec,0,65535):null,t:range(v.t,-40,85),h:range(v.h,0,100)};
- if([r.m,r.st,r.ec,r.t,r.h,r.n,r.p,r.k].every(x=>x===null))return;
+ const r={...Object.fromEntries(["n","p","k"].map(k=>[k,soil&&v.npkOk!==false?range(v[k],0,65535):null])),ts:v.ts,m:soil?range(v.m,0,100):null,st:soil?range(v.st,-40,100):null,ec:soil?range(v.ec,0,65535):null};
+ if([r.m,r.st,r.ec,r.n,r.p,r.k].every(x=>x===null))return;
  if(!packet.retain)data.offline=false;
  data.rows.push(r);data.rows.sort((a,b)=>a.ts-b.ts);update();
  try{localStorage.setItem(cache,JSON.stringify(data.rows))}catch{data.issue='พื้นที่บันทึกในเบราว์เซอร์เต็ม'}
 });
 $('csv').onclick=e=>{
  e.preventDefault();
- const content=['unix_seconds,soil_percent,soil_C,EC_uS_cm,air_C,humidity_percent,N_mgkg,P_mgkg,K_mgkg',...data.rows.map(r=>[r.ts,r.m,r.st,r.ec,r.t,r.h,r.n,r.p,r.k].join(','))].join('\r\n');
+ const content=['unix_seconds,soil_percent,soil_C,EC_uS_cm,N_mgkg,P_mgkg,K_mgkg',...data.rows.map(r=>[r.ts,r.m,r.st,r.ec,r.n,r.p,r.k].join(','))].join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:'text/csv'}));a.download='Smart-Probe.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 };
 
-let limits=JSON.parse(localStorage.fieldLimits||'[45,35,90]');
-const keys=['low','hot','wet'];
+let limits=JSON.parse(localStorage.fieldLimits||'[45]');
+const keys=['low'];
 keys.forEach((k,i)=>$(k).value=limits[i]);
 $('limits').onsubmit=e=>{
  e.preventDefault();limits=keys.map(k=>+$(k).value);localStorage.fieldLimits=JSON.stringify(limits);
  $('limits').parentElement.open=false;render()
 };
-$('npkMock').checked=localStorage.getItem('npkExample')!=='off';
-$('npkMock').onchange=()=>{localStorage.setItem('npkExample',$('npkMock').checked?'on':'off');render()};
 function renderNutrients(cur,demo){
- // Presentation only. Never insert examples into MQTT rows, exports or AI prompts.
- const keys=['n','p','k'],example={n:45,p:23,k:68};
- const count=keys.filter(k=>Number.isFinite(cur?.[k])).length;
- const mock=demo||(!count&&$('npkMock').checked);
- $('npkSwitch').hidden=demo;
- $('npkSource').textContent=mock?'ข้อมูลตัวอย่าง':count?'หัววัดจริง · MQTT':'รอข้อมูล';
- $('npkSource').classList.toggle('example',mock);
+ const panel=$('nutrientPanel');
+ panel.hidden=demo||!Number.isFinite(cur?.m)||cur.m<0||cur.m>100;
+ const keys=['n','p','k'],ref={n:'20',p:'40–60',k:'100–150'};
+ const measured=keys.some(k=>Number.isFinite(cur?.[k]));
+ $('npkSource').textContent=measured?'หัววัด · MQTT':'ค่าอ้างอิงการปลูก';
+ $('soilRef').hidden=measured;
  for(const k of keys){
- const val=mock?example[k]:cur?.[k];
- $(k+'Value').textContent=Number.isFinite(val)?val+' mg/kg':'—';
+ const val=measured?cur?.[k]:ref[k];
+ $(k+'Value').textContent=panel.hidden||val==null?'—':val+' mg/kg';
  }
- $('npkNote').textContent=mock?(!demo&&!cur?'หัววัดไม่มีข้อมูลสด · ':'')+'ตัวเลข NPK ใช้สาธิตเท่านั้น ไม่ใช่ค่าที่วัดหรือเป้าหมายการใส่ปุ๋ย · ไม่ส่งให้ AI หรือบันทึกใน CSV':count===3?'ได้รับธาตุอาหารครบ 3 ค่า':count?'แสดงเฉพาะค่าที่หัววัดส่งมา':'ยังไม่ได้รับค่า NPK จากหัววัด';
+ $('npkNote').textContent=measured?'แสดงเฉพาะค่าที่หัววัดส่งมา':'เกณฑ์ตรวจดินผักกาดหอม · N คือจุดพิจารณาไนเตรต-N ก่อนให้ปุ๋ยเสริม ส่วน P และ K เป็นช่วงปานกลางจากการตรวจดิน ไม่ใช่ค่าที่วัดจากแปลง';
 }
 function fieldTools(cur,rows,demo){
  renderNutrients(cur,demo);
  const flags=[];
  if(cur?.m!=null&&cur.m<limits[0])flags.push('ดินแห้ง ตรวจความชื้นบริเวณรากและทางเดินน้ำ');
- if(cur?.t>limits[1])flags.push('อากาศร้อน ตรวจร่มเงาและการระบายอากาศ');
- if(cur?.h>limits[2])flags.push('ความชื้นอากาศสูง ตรวจหยดน้ำและรอยโรคใต้ใบ');
- const missing=['m','t','h'].some(k=>cur?.[k]==null);
- const state=!cur?'ออฟไลน์ / รอข้อมูล':flags.length>1?'แจ้งเตือน':flags.length||missing?'ควรตรวจ':'ปกติ';
+ const missing=!Number.isFinite(cur?.m);
+ const state=!cur?'ออฟไลน์ / รอข้อมูล':flags.length?'แจ้งเตือน':missing?'ควรตรวจ':'ปกติ';
  $('level').textContent=(demo?'ตัวอย่าง · ':'')+state;
- $('level').style.color=!cur?'#a8bccb':flags.length>1?'#ff9188':flags.length||missing?'#ffcc74':'#bcf866';
- $('reason').textContent=!cur?'ยังประเมินไม่ได้ ตรวจไฟเลี้ยงหัววัดและสัญญาณ Wi-Fi':flags.concat(missing?['ข้อมูลบางเซนเซอร์ไม่ครบ']:[]).join(' • ')||'ความชื้นดิน อุณหภูมิและความชื้นอากาศอยู่ในเกณฑ์ที่ตั้งไว้';
+ $('level').style.color=!cur?'#a8bccb':flags.length?'#ff9188':missing?'#ffcc74':'#bcf866';
+ $('reason').textContent=!cur?'ยังประเมินไม่ได้ ตรวจไฟเลี้ยงหัววัดและสัญญาณ Wi-Fi':flags.concat(missing?['ไม่มีค่าความชื้นดิน']:[]).join(' • ')||'ความชื้นดินไม่ต่ำกว่าเกณฑ์ที่ตั้งไว้';
  const [k,title,u]=metrics[selected],v=rows.map(r=>r[k]).filter(Number.isFinite);
  $('stats').textContent=(demo?'ตัวอย่าง':'MQTT')+' · '+title+' · '+$('hours').value+' ชม.\n'+(v.length?'ต่ำสุด '+fmt(Math.min(...v),k)+' / สูงสุด '+fmt(Math.max(...v),k)+' '+u+' · '+(v.length>1?'เปลี่ยนแปลง '+fmt(v.at(-1)-v[0],k)+' '+u:'มีค่าเดียว'):'ยังไม่มีค่าที่วัดได้');
  $('review').disabled=!v.length
