@@ -55,15 +55,15 @@ function render(){
  $('summary').textContent='แปลง T-01  ·  กรีนโอ๊ค  ·  '+(demo?'กำลังแสดงข้อมูลตัวอย่าง':data.live?'กำลังรับข้อมูลจากหัววัด':'ไม่มีข้อมูลสดจากหัววัด');
  $('tag').textContent=demo?'ข้อมูลตัวอย่าง':data.live?'ข้อมูลสด':'รอข้อมูล';
  $('mode').textContent=demo?'โหมดตัวอย่าง':'Smart Probe · T-01';
- $('stamp').textContent=demo?'ข้อมูลจำลอง • ไม่บันทึกลงประวัติ':last?'วัดล่าสุด '+new Date(last.ts*1000).toLocaleString('th-TH'):'ยังไม่มีข้อมูลใน 24 ชั่วโมง';
- $('cards').innerHTML=metrics.slice(0,4).map(([k,title,u,ic,c],i)=>`<button data-index="${i}" aria-pressed="${i===selected}" class="card ${i===selected?'selected':''}" style="--c:${c}"><div class="label"><span class="ico">${icon(ic)}</span>${title}</div><div class="value">${fmt(cur?.[k],k)} <span>${u}</span></div>${graph(rows,metrics[i],now,true)}</button>`).join('');
+ $('stamp').textContent=demo?'ข้อมูลจำลอง • ไม่บันทึกลงประวัติ':last&&last.ts>=now-86400?'วัดล่าสุด '+new Date(last.ts*1000).toLocaleString('th-TH'):'ยังไม่มีข้อมูลใน 24 ชั่วโมง';
+ $('cards').innerHTML=metrics.map(([k,title,u,ic,c],i)=>`<button data-index="${i}" aria-pressed="${i===selected}" class="card ${i===selected?'selected':''}" style="--c:${c}"><div class="label"><span class="ico">${icon(ic)}</span>${title}</div><div class="value">${fmt(cur?.[k],k)} <span>${u}</span></div>${graph(rows,metrics[i],now,true)}</button>`).join('');
  const [k,title,u,,c]=metrics[selected];
  $('legend').innerHTML=`<b style="background:${c}"></b>${title} (${u}) · ${demo?'ตัวอย่าง':'T-01'}`;
  $('chart').innerHTML=graph(rows,metrics[selected],now,false);
- $('system').innerHTML=[['radio','Smart Probe',data.live?'รับข้อมูลสด':data.offline?'ออฟไลน์':'รอข้อมูล'],['database','ประวัติ 24 ชม.',unavailable?'ขาดการเชื่อมต่อ':data.rows.length.toLocaleString()+' รายการ'],['wifi','MQTT',data.broker?'เชื่อมต่อแล้ว':'กำลังเชื่อมต่อ'],['thermometer','อุณหภูมิอากาศ'+(demo?' (ตัวอย่าง)':''),fmt(cur?.t,'t')+' °C']].map(([ic,n,v])=>'<div>'+icon(ic)+n+'<strong>'+v+'</strong></div>').join('');
+ $('system').innerHTML=[['radio','Smart Probe',data.live?'รับข้อมูลสด':data.offline?'ออฟไลน์':'รอข้อมูล'],['database','ประวัติ 7 วัน',unavailable?'ขาดการเชื่อมต่อ':data.rows.length.toLocaleString()+' รายการ'],['wifi','MQTT',data.broker?'เชื่อมต่อแล้ว':'กำลังเชื่อมต่อ'],['thermometer','อุณหภูมิอากาศ'+(demo?' (ตัวอย่าง)':''),fmt(cur?.t,'t')+' °C']].map(([ic,n,v])=>'<div>'+icon(ic)+n+'<strong>'+v+'</strong></div>').join('');
  $('notice').textContent=unavailable?'ติดต่อเซิร์ฟเวอร์ไม่ได้':(data.broker?'เชื่อมต่อ MQTT แล้ว':'กำลังรอการเชื่อมต่อ MQTT')+' · '+(data.issue||(data.live?'มีข้อมูลสด':'ยังไม่มีข้อมูลสด'));
- $('history').innerHTML=data.rows.length?'<table><tr><th>เวลาวัด</th>'+metrics.map(m=>'<th>'+m[1]+' ('+m[2]+')</th>').join('')+'</tr>'+data.rows.slice(-5).reverse().map(r=>'<tr><td>'+new Date(r.ts*1000).toLocaleString('th-TH')+'</td>'+metrics.map(([key])=>'<td>'+fmt(r[key],key)+'</td>').join('')+'</tr>').join('')+'</table>':unavailable?'ติดต่อเซิร์ฟเวอร์ไม่ได้':'ยังไม่มีค่าจากหัววัดใน 24 ชั่วโมงที่ผ่านมา';
- lucide.createIcons();
+ $('history').innerHTML=data.rows.length?'<table><tr><th>เวลาวัด</th>'+metrics.map(m=>'<th>'+m[1]+' ('+m[2]+')</th>').join('')+'</tr>'+data.rows.slice(-5).reverse().map(r=>'<tr><td>'+new Date(r.ts*1000).toLocaleString('th-TH')+'</td>'+metrics.map(([key])=>'<td>'+fmt(r[key],key)+'</td>').join('')+'</tr>').join('')+'</table>':unavailable?'ติดต่อเซิร์ฟเวอร์ไม่ได้':'ยังไม่มีค่าจากหัววัดใน 7 วันที่ผ่านมา';
+ fieldTools(cur,rows,demo);lucide.createIcons();
 }
 $('cards').onclick=e=>{const btn=e.target.closest('button');if(btn){selected=+btn.dataset.index;render();$('cards').children[selected].focus({preventScroll:true})}};
 $('hours').onchange=render;
@@ -75,7 +75,7 @@ const topic='ppsfarm/hx7q2/probe1', cache='agririsk:'+topic;
 const now=()=>Math.floor(Date.now()/1000);
 try{const saved=JSON.parse(localStorage.getItem(cache));if(Array.isArray(saved))data.rows=saved}catch{}
 function update(){
- data.rows=data.rows.filter(r=>r.ts>=now()-86400&&r.ts<=now()+10);
+ data.rows=data.rows.filter(r=>r.ts>=now()-604800&&r.ts<=now()+10);
  const last=data.rows.at(-1);
  data.live=!!(data.broker&&!data.offline&&last&&now()-last.ts<60);
  render();
@@ -93,15 +93,72 @@ client.on('message',(name,buf,packet)=>{
  if(!Number.isSafeInteger(v?.ts)||v.ts<now()-90||v.ts>now()+10||data.rows.some(r=>r.ts===v.ts))return;
  const range=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max?x:null;
  const soil=v.ok===true;
- const r={ts:v.ts,m:soil?range(v.m,0,100):null,st:soil?range(v.st,-40,100):null,ec:soil?range(v.ec,0,65535):null,t:range(v.t,-40,85),h:range(v.h,0,100)};
- if([r.m,r.st,r.ec,r.t,r.h].every(x=>x===null))return;
+ const r={...Object.fromEntries(["n","p","k"].map(k=>[k,soil&&v.npkOk!==false?range(v[k],0,65535):null])),ts:v.ts,m:soil?range(v.m,0,100):null,st:soil?range(v.st,-40,100):null,ec:soil?range(v.ec,0,65535):null,t:range(v.t,-40,85),h:range(v.h,0,100)};
+ if([r.m,r.st,r.ec,r.t,r.h,r.n,r.p,r.k].every(x=>x===null))return;
  if(!packet.retain)data.offline=false;
  data.rows.push(r);data.rows.sort((a,b)=>a.ts-b.ts);update();
  try{localStorage.setItem(cache,JSON.stringify(data.rows))}catch{data.issue='พื้นที่บันทึกในเบราว์เซอร์เต็ม'}
 });
 $('csv').onclick=e=>{
  e.preventDefault();
- const content=['unix_seconds,soil_percent,soil_C,EC_uS_cm,air_C,humidity_percent',...data.rows.map(r=>[r.ts,r.m,r.st,r.ec,r.t,r.h].join(','))].join('\r\n');
+ const content=['unix_seconds,soil_percent,soil_C,EC_uS_cm,air_C,humidity_percent,N_mgkg,P_mgkg,K_mgkg',...data.rows.map(r=>[r.ts,r.m,r.st,r.ec,r.t,r.h,r.n,r.p,r.k].join(','))].join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:'text/csv'}));a.download='Smart-Probe.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 };
+
+let limits=JSON.parse(localStorage.fieldLimits||'[45,35,90]');
+const keys=['low','hot','wet'];
+keys.forEach((k,i)=>$(k).value=limits[i]);
+$('limits').onsubmit=e=>{
+ e.preventDefault();limits=keys.map(k=>+$(k).value);localStorage.fieldLimits=JSON.stringify(limits);
+ $('limits').parentElement.open=false;render()
+};
+function fieldTools(cur,rows,demo){
+ $('npk').textContent=['n','p','k'].map(k=>k.toUpperCase()+'  '+(cur?.[k]!=null?cur[k]+' mg/kg':'—')).join('    ')+(['n','p','k'].every(k=>cur?.[k]==null)?'   · ยังไม่ส่งค่า':'');
+ const flags=[];
+ if(cur?.m!=null&&cur.m<limits[0])flags.push('ดินแห้ง ตรวจความชื้นบริเวณรากและทางเดินน้ำ');
+ if(cur?.t>limits[1])flags.push('อากาศร้อน ตรวจร่มเงาและการระบายอากาศ');
+ if(cur?.h>limits[2])flags.push('ความชื้นอากาศสูง ตรวจหยดน้ำและรอยโรคใต้ใบ');
+ const missing=['m','t','h'].some(k=>cur?.[k]==null);
+ const state=!cur?'ออฟไลน์ / รอข้อมูล':flags.length>1?'แจ้งเตือน':flags.length||missing?'ควรตรวจ':'ปกติ';
+ $('level').textContent=(demo?'ตัวอย่าง · ':'')+state;
+ $('level').style.color=!cur?'#a8bccb':flags.length>1?'#ff9188':flags.length||missing?'#ffcc74':'#bcf866';
+ $('reason').textContent=!cur?'ยังประเมินไม่ได้ ตรวจไฟเลี้ยงหัววัดและสัญญาณ Wi-Fi':flags.concat(missing?['ข้อมูลบางเซนเซอร์ไม่ครบ']:[]).join(' • ')||'ความชื้นดิน อุณหภูมิและความชื้นอากาศอยู่ในเกณฑ์ที่ตั้งไว้';
+ const [k,title,u]=metrics[selected],v=rows.map(r=>r[k]).filter(Number.isFinite);
+ $('stats').textContent=(demo?'ตัวอย่าง':'MQTT')+' · '+title+' · '+$('hours').value+' ชม.\n'+(v.length?'ต่ำสุด '+fmt(Math.min(...v),k)+' / สูงสุด '+fmt(Math.max(...v),k)+' '+u+' · '+(v.length>1?'เปลี่ยนแปลง '+fmt(v.at(-1)-v[0],k)+' '+u:'มีค่าเดียว'):'ยังไม่มีค่าที่วัดได้');
+ $('review').disabled=!v.length
+}
+$('photo').onchange=()=>{
+ const img=$('preview'),file=$('photo').files[0];
+ URL.revokeObjectURL(img.src);img.hidden=true;$('inspect').disabled=true;$('finding').textContent='';
+ if(!file)return;
+ img.onload=()=>{img.hidden=false;$('inspect').disabled=false;$('finding').textContent=leafColors()};
+ img.onerror=()=>$('finding').textContent='เปิดภาพไม่ได้ กรุณาเลือกภาพใหม่';
+ img.src=URL.createObjectURL(file)
+};
+async function analyzeLeafOrTrend(leaf){
+ const out=$(leaf?'finding':'answer'),button=$(leaf?'inspect':'review'),stats=$('stats').textContent;
+ const options={expectedInputs:[{type:'text',languages:['en']},...(leaf?[{type:'image'}]:[])],expectedOutputs:[{type:'text',languages:['en']}]};
+ let model;button.disabled=true;out.textContent='กำลังตรวจสอบ AI บนอุปกรณ์…';
+ try{
+ if(!window.LanguageModel||await LanguageModel.availability(options)==='unavailable')throw Error();
+ model=await LanguageModel.create(options);
+ const content=leaf?[{type:'text',value:'Describe visible lettuce leaf lesions and suggest field checks. No definitive diagnosis. Briefly.'},{type:'image',value:$('preview')}]:[{type:'text',value:'Suggest field checks for this lettuce sensor range and change. No diagnosis. '+stats}];
+ out.textContent=(leaf?'':stats+'\n')+await model.prompt([{role:'user',content}])
+ }catch{out.textContent=(leaf?leafColors()+'\n':'')+'AI บนอุปกรณ์ไม่พร้อมใช้งานในเบราว์เซอร์นี้ ยังไม่มีผลวิเคราะห์'}
+ finally{model?.destroy();button.disabled=false}
+}
+$('review').onclick=()=>analyzeLeafOrTrend(false);
+$('inspect').onclick=()=>analyzeLeafOrTrend(true);
 update();setInterval(update,5000);window.onresize=update;
+function leafColors(){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=180;
+ const ctx=canvas.getContext('2d');ctx.drawImage($('preview'),0,0,180,180);
+ const px=ctx.getImageData(0,0,180,180).data;
+ let yellow=0,brown=0;
+ for(let i=0;i<px.length;i+=4){
+ const [r,g,b]=px.subarray(i,i+3);
+ if(r>120&&g>100&&b<g*.67&&Math.abs(r-g)<55)yellow++;
+ else if(r>65&&r<200&&r>g*1.2&&g>b*1.15)brown++
+ }
+ return 'สัดส่วนสีโดยประมาณทั้งภาพรวมพื้นหลัง · เหลือง '+(yellow/324).toFixed(1)+'% · น้ำตาล '+(brown/324).toFixed(1)+'%\nคำนวณจากสีพิกเซลเท่านั้น ไม่ใช่ผลวินิจฉัยโรค'
+}
