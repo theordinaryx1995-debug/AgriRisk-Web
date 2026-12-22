@@ -1,5 +1,5 @@
 <!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>โครงการพัฒนาระบบเฝ้าระวังและบริหารจัดการความเสี่ยงทางการเกษตรอัจฉริยะด้วยเทคโนโลยี IoT และ AI · ภาพรวมฟาร์ม</title>
-<link rel="stylesheet" href="farm.css?v=disease8"><link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="farm.css?v=npk9"><link rel="icon" href="icon.svg">
 <header><div class="wrap bar"><a class="brand" href="./"><b><i data-lucide="sprout"></i></b>AgriRisk Monitor</a>
 <nav id="network"></nav>
 <button id="bell" aria-label="สถานะระบบ"><i data-lucide="settings-2"></i></button><span class="avatar">AR</span></div></header>
@@ -9,7 +9,8 @@
 <button class="primary" id="source"><i data-lucide="radio"></i><span id="mode"></span><i data-lucide="chevron-down"></i></button></div></section>
 <div class="row"><h2>สภาพแปลงปลูก <span id="tag"></span></h2><small id="stamp"></small></div>
 <div id="cards"></div>
-<div class="nutrients"><b>Smart Probe · NPK</b><span id="npk"></span></div><div class="grid"><section class="box"><div class="row"><h2>แนวโน้มเซนเซอร์</h2><select id="hours" aria-label="ช่วงเวลา"><option value="24">24 ชั่วโมง</option><option value="6">6 ชั่วโมง</option><option value="1">1 ชั่วโมง</option></select></div>
+<section class="nutrients box"><div class="row"><h2>Smart Probe · NPK <span id="npkSource"></span></h2><label id="npkSwitch"><input type="checkbox" id="npkMock"> แสดงตัวอย่างเมื่อไม่มีค่า NPK</label></div>
+<div id="npk"><div><b>N</b> ไนโตรเจน<strong id="nValue"></strong></div><div><b>P</b> ฟอสฟอรัส<strong id="pValue"></strong></div><div><b>K</b> โพแทสเซียม<strong id="kValue"></strong></div></div><small id="npkNote"></small></section><div class="grid"><section class="box"><div class="row"><h2>แนวโน้มเซนเซอร์</h2><select id="hours" aria-label="ช่วงเวลา"><option value="24">24 ชั่วโมง</option><option value="6">6 ชั่วโมง</option><option value="1">1 ชั่วโมง</option></select></div>
 <div id="legend"></div><div id="chart"></div></section>
 <section class="box"><div class="row"><h2>สถานะระบบ</h2><button id="details" aria-label="รายละเอียด"><i data-lucide="info"></i></button></div><div id="system"></div>
 <small>เก็บประวัติในเบราว์เซอร์นี้เฉพาะช่วงที่เปิดเว็บ</small></section></div>
@@ -28,5 +29,5 @@
 <div id="resultBody" tabindex="0"></div>
 <div class="resultActions"><button id="exportResult">บันทึกรายงาน</button><button id="doneResult">ปิดหน้าต่าง</button></div>
 </dialog>
-<script src="lucide.min.js"></script><script src="mqtt.min.js"></script><script src="farm.js?v=disease8"></script><script src="cloud.js?v=disease8"></script></html>
+<script src="lucide.min.js"></script><script src="mqtt.min.js"></script><script src="farm.js?v=npk9"></script><script src="cloud.js?v=npk9"></script></html>
 

@@ -112,8 +112,24 @@ $('limits').onsubmit=e=>{
  e.preventDefault();limits=keys.map(k=>+$(k).value);localStorage.fieldLimits=JSON.stringify(limits);
  $('limits').parentElement.open=false;render()
 };
+$('npkMock').checked=localStorage.getItem('npkExample')!=='off';
+$('npkMock').onchange=()=>{localStorage.setItem('npkExample',$('npkMock').checked?'on':'off');render()};
+function renderNutrients(cur,demo){
+ // Presentation only. Never insert examples into MQTT rows, exports or AI prompts.
+ const keys=['n','p','k'],example={n:45,p:23,k:68};
+ const count=keys.filter(k=>Number.isFinite(cur?.[k])).length;
+ const mock=demo||(!count&&$('npkMock').checked);
+ $('npkSwitch').hidden=demo;
+ $('npkSource').textContent=mock?'ข้อมูลตัวอย่าง':count?'หัววัดจริง · MQTT':'รอข้อมูล';
+ $('npkSource').classList.toggle('example',mock);
+ for(const k of keys){
+ const val=mock?example[k]:cur?.[k];
+ $(k+'Value').textContent=Number.isFinite(val)?val+' mg/kg':'—';
+ }
+ $('npkNote').textContent=mock?(!demo&&!cur?'หัววัดไม่มีข้อมูลสด · ':'')+'ตัวเลข NPK ใช้สาธิตเท่านั้น ไม่ใช่ค่าที่วัดหรือเป้าหมายการใส่ปุ๋ย · ไม่ส่งให้ AI หรือบันทึกใน CSV':count===3?'ได้รับธาตุอาหารครบ 3 ค่า':count?'แสดงเฉพาะค่าที่หัววัดส่งมา':'ยังไม่ได้รับค่า NPK จากหัววัด';
+}
 function fieldTools(cur,rows,demo){
- $('npk').textContent=['n','p','k'].map(k=>k.toUpperCase()+'  '+(cur?.[k]!=null?cur[k]+' mg/kg':'—')).join('    ')+(['n','p','k'].every(k=>cur?.[k]==null)?'   · ยังไม่ส่งค่า':'');
+ renderNutrients(cur,demo);
  const flags=[];
  if(cur?.m!=null&&cur.m<limits[0])flags.push('ดินแห้ง ตรวจความชื้นบริเวณรากและทางเดินน้ำ');
  if(cur?.t>limits[1])flags.push('อากาศร้อน ตรวจร่มเงาและการระบายอากาศ');
