@@ -123,8 +123,10 @@ function renderNutrients(cur,demo){
   else {
    // Keep the preview stable across redraws of the same MQTT sample.
    if(!nutrientPreview.has(cur)){
+    // Lettuce preview only: above 20 nitrate-N, within medium Olsen P and exchangeable K.
+    // https://www.cdfa.ca.gov/is/ffldrs/frep/FertilizationGuidelines/Lettuce.html
     const jitter=base=>base+Math.floor(Math.random()*11)-5;
-    nutrientPreview.set(cur,{n:jitter(23),p:jitter(25),k:jitter(43)});
+    nutrientPreview.set(cur,{n:jitter(26),p:jitter(50),k:jitter(125)});
    }
    values=nutrientPreview.get(cur);
   }
@@ -133,7 +135,7 @@ function renderNutrients(cur,demo){
  for(const k of keys){
   $(k+'Value').textContent=values[k]==null?'—':values[k]+' mg/kg';
  }
- $('npkNote').textContent=measured?'แสดงเฉพาะค่าที่หัววัดส่งมา':'ค่าอ้างอิงสำหรับสาธิตตามสถานะความชื้นดิน ไม่ใช่ผลตรวจธาตุอาหาร';
+ $('npkNote').textContent=measured?'แสดงเฉพาะค่าที่หัววัดส่งมา':'ตัวอย่างสำหรับผักสลัดปลูกในดิน · ค่าสุ่มเพื่อสาธิต ไม่ใช่ผลตรวจดิน';
 }
 function fieldTools(cur,rows,demo){
  renderNutrients(cur,demo);
