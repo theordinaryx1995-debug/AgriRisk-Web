@@ -207,7 +207,7 @@ $('attach').onchange=async()=>{
  try{await (await caches.open(modelCache)).put(modelPath,new Response(weights))}catch{$('loaded').textContent+=' · ใช้ได้เฉพาะรอบนี้'}
 };
 function clearReport(){
- snapshot='';$('guide').textContent=$('boxes').textContent=$('extra').textContent='';$('saveReport').disabled=$('overlay').hidden=true;
+ $('cloudReply').textContent='';snapshot='';$('guide').textContent=$('boxes').textContent=$('extra').textContent='';$('saveReport').disabled=$('overlay').hidden=true;
  $('sourceInfo').textContent=$('plant').selectedIndex===1?'แนบเฉพาะ MQTT สดจาก T-01 เมื่อมีข้อมูล':'ตรวจเฉพาะภาพ · ไม่แนบค่าเซนเซอร์';
 }
 $('plant').onchange=()=>{clearReport();if(!$('preview').hidden)$('finding').textContent=leafColors()};clearReport();
@@ -251,7 +251,7 @@ function guide(){
  const advice=[initial,'ตรวจทางน้ำและบันทึกการให้ปุ๋ย เทียบความชื้นและ EC กับเกณฑ์ของแปลงก่อนปรับ','นับต้นที่มีอาการและทำเครื่องหมายจุดที่พบ ภาพเดียวไม่ยืนยันการแพร่กระจาย','ถ่ายทั้งต้น ใต้ใบ และขอบแผลในแสงธรรมชาติ วางไม้บรรทัดข้างรอยเพื่อเทียบขนาด'];
  $('guide').textContent=snapshot+'\n\nแผนตรวจเบื้องต้นจากกฎ\nตอนนี้ · '+advice[$('focus').selectedIndex]+'\nภายใน 24 ชม. · จดตำแหน่งและจำนวนใบที่มีอาการ\n48–72 ชม. · ถ่ายมุมเดิมแล้วเทียบขนาดรอย ถ้าลุกลามเร็วให้ปรึกษานักวิชาการทันที'
 }
-$('focus').onchange=()=>{$('extra').textContent='';guide()};
+$('focus').onchange=()=>{$('cloudReply').textContent='';$('extra').textContent='';guide()};
 $('saveReport').onclick=()=>{
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+['guide','boxes','finding','extra'].map(id=>$(id).textContent).join('\n\n')],{type:'text/plain;charset=utf-8'}));a.download='Plant-Doctor-'+now()+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+['guide','boxes','finding','extra','cloudReply'].map(id=>$(id).textContent).join('\n\n')],{type:'text/plain;charset=utf-8'}));a.download='Plant-Doctor-'+now()+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
