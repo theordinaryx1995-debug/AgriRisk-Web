@@ -128,7 +128,7 @@ function fieldTools(cur,rows,demo){
  $('review').disabled=!v.length
 }
 $('photo').onchange=()=>{
- const img=$('preview'),file=$('photo').files[0];
+ clearReport();const img=$('preview'),file=$('photo').files[0];
  URL.revokeObjectURL(img.src);img.hidden=true;$('extra').textContent='';$('describe').disabled=true;$('inspect').disabled=true;$('finding').textContent='';
  if(!file)return;
  img.onload=()=>{img.hidden=false;$('describe').disabled=false;$('inspect').disabled=false;$('finding').textContent=leafColors()};
@@ -142,7 +142,7 @@ async function analyzeLeafOrTrend(leaf){
  try{
  if(!window.LanguageModel||await LanguageModel.availability(options)==='unavailable')throw Error();
  model=await LanguageModel.create(options);
- const content=leaf?[{type:'text',value:'Describe visible lettuce leaf lesions and suggest field checks. No definitive diagnosis. Briefly.'},{type:'image',value:$('preview')}]:[{type:'text',value:'Suggest field checks for this lettuce sensor range and change. No diagnosis. '+stats}];
+ const content=leaf?[{type:'text',value:'Describe visible lettuce leaf symptoms, uncertainty and follow-up checks. No definitive diagnosis. '+$('focus').value+' '+snapshot},{type:'image',value:$('preview')}]:[{type:'text',value:'Suggest field checks for this lettuce sensor range and change. No diagnosis. '+stats}];
  out.textContent=(leaf?'':stats+'\n')+await model.prompt([{role:'user',content}])
  }catch{out.textContent=(leaf?leafColors()+'\n':'')+'AI บนอุปกรณ์ไม่พร้อมใช้งานในเบราว์เซอร์นี้ ยังไม่มีผลวิเคราะห์'}
  finally{model?.destroy();button.disabled=false;if(leaf){$("photo").disabled=false;$("inspect").disabled=false}}
@@ -172,7 +172,7 @@ async function startLettuce(){
  return ort.InferenceSession.create('lettuce-v1.onnx',{executionProviders:['wasm']})
 }
 $('inspect').onclick=async()=>{
- const out=$('finding');
+ clearReport();const out=$('finding');$('plant').disabled=$('attach').disabled=true;
  for(const id of ['inspect','photo','describe'])$(id).disabled=true;
  out.textContent='กำลังโหลดและวิเคราะห์ภาพในเครื่อง…';
  try{
@@ -186,6 +186,72 @@ $('inspect').onclick=async()=>{
  const scores=Array.from(result[model.outputNames[0]].data,(v,i)=>[v,labels[i]]).sort((a,b)=>b[0]-a[0]);
  if(scores.length!==5||!scores.every(([v])=>Number.isFinite(v)))throw Error();
  out.textContent='MobileNetV2 · คะแนน 3 กลุ่มแรก\n'+scores.slice(0,3).map(([v,name])=>name+' '+(v*100).toFixed(1)+'%').join('\n')+'\nคะแนนไม่ยืนยันโรค โมเดลไม่มีคลาส INSV, Pythium หรืออาการบวมน้ำ และอาจจัดภาพเหล่านี้ผิดกลุ่ม\n\n'+leafColors()
+ await finishReport(scores);
  }catch(e){lettuceSession=null;out.textContent='เกิดข้อผิดพลาดในการโหลดหรือรันโมเดล ลองเชื่อมต่ออินเทอร์เน็ตแล้วกดอีกครั้ง\n'+leafColors()}
- finally{for(const id of ['inspect','photo','describe'])$(id).disabled=false}
+ finally{$('plant').disabled=$('attach').disabled=false;for(const id of ['inspect','photo','describe'])$(id).disabled=false}
 };
+let snapshot='',detector,weights,topGroup;
+const modelCache='agririsk-vision-v1',modelPath='./user-lettuce-yolo11.onnx';
+async function loadWeights(file){
+ if(!file)return;
+ const bytes=await file.arrayBuffer();
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+ if(hash!=='b57a7e91d74cf5afe11634fbeb4a1a83fe7ad394375a01c34b0e9c34375a41cb')throw Error();
+ weights=bytes;$('loaded').textContent='MobileNetV2 + YOLO11n · พร้อมตรวจภาพ';
+}
+if(window.caches)caches.open(modelCache).then(c=>c.match(modelPath)).then(loadWeights).catch(()=>{});
+$('attach').onchange=async()=>{
+ const f=$('attach').files[0];if(!f)return;
+ try{if(f.size>15000000)throw Error();await loadWeights(f)}
+ catch{$('loaded').textContent='ไฟล์ไม่ตรงกับ YOLO11n ของโครงการ · ยังใช้โมเดลเดิม';return}
+ try{await (await caches.open(modelCache)).put(modelPath,new Response(weights))}catch{$('loaded').textContent+=' · ใช้ได้เฉพาะรอบนี้'}
+};
+function clearReport(){
+ snapshot='';$('guide').textContent=$('boxes').textContent=$('extra').textContent='';$('saveReport').disabled=$('overlay').hidden=true;
+ $('sourceInfo').textContent=$('plant').selectedIndex===1?'แนบเฉพาะ MQTT สดจาก T-01 เมื่อมีข้อมูล':'ตรวจเฉพาะภาพ · ไม่แนบค่าเซนเซอร์';
+}
+$('plant').onchange=()=>{clearReport();if(!$('preview').hidden)$('finding').textContent=leafColors()};clearReport();
+function overlap(a,b){
+ const area=r=>r.w*r.h;
+ const cross=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
+ return cross/(area(a)+area(b)-cross)
+}
+async function detect(){
+ const m=await(detector??=ort.InferenceSession.create(weights.slice(0),{executionProviders:['wasm']}));
+ const c=$('overlay'),ctx=c.getContext('2d'),img=$('preview'),scale=640/Math.max(img.naturalWidth,img.naturalHeight),w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+ ctx.fillStyle='#727272';ctx.fillRect(0,0,640,640);ctx.drawImage(img,(640-w)/2,(640-h)/2,w,h);
+ const n=640*640,d=ctx.getImageData(0,0,640,640).data,input=new Float32Array(3*n);
+ for(let i=0;i<n;i++)for(let k=0;k<3;k++)input[k*n+i]=d[i*4+k]/255;
+ const pred=(await m.run({[m.inputNames[0]]:new ort.Tensor('float32',input,[1,3,640,640])}))[m.outputNames[0]];
+ const v=pred.data,N=pred.dims[2],all=[],keep=[],names=['แบคทีเรีย','ราน้ำค้าง','ราแป้ง','เซปทอเรีย','ไวรัส','เหี่ยวหรือใบไหม้','ใบปกติ'];
+ for(let i=0;i<N;i++){
+ let k=0;for(let j=1;j<7;j++)if(v[(4+j)*N+i]>v[(4+k)*N+i])k=j;
+ const score=v[(4+k)*N+i],w=v[2*N+i],h=v[3*N+i];
+ if(score>=.35)all.push({k,score,w,h,x:v[i]-w/2,y:v[N+i]-h/2})
+ }
+ for(const r of all.sort((a,b)=>b.score-a.score)){
+ if(keep.some(b=>b.k===r.k&&overlap(r,b)>.45))continue;
+ keep.push(r);ctx.strokeStyle=ctx.fillStyle=r.k===6?'#bdf76c':'#ffba56';ctx.lineWidth=4;ctx.strokeRect(r.x,r.y,r.w,r.h);
+ ctx.font='bold 22px sans-serif';ctx.fillRect(Math.max(0,r.x),Math.max(0,r.y),34,30);ctx.fillStyle='#081523';ctx.fillText(keep.length,Math.max(0,r.x)+4,Math.max(0,r.y)+23);
+ if(keep.length===15)break
+ }
+ c.hidden=false;
+ $('boxes').textContent='YOLO11n · เกณฑ์ 35%\n'+(keep.map((r,i)=>(i+1)+'. คล้าย'+names[r.k]+' '+Math.round(100*r.score)+'%').join('\n')||'ไม่มีกรอบผ่านเกณฑ์ ยังสรุปว่าใบปกติไม่ได้');
+}
+async function finishReport(scores){
+ topGroup=scores[0][1];const row=data.rows.at(-1);
+ const live=$('plant').selectedIndex===1&&!showDemo()&&data.live&&row&&now()-row.ts<60;
+ snapshot=$('plant').value+' · '+new Date().toLocaleString('th-TH')+'\n'+(live?'MQTT '+time(row.ts)+' · '+metrics.filter(([k])=>Number.isFinite(row[k])).map(([k,title,u])=>title+' '+fmt(row[k],k)+u).join(' · '):$('plant').selectedIndex===1?'ไม่มีข้อมูลสดที่ใช้ได้ · ตรวจเฉพาะภาพ':'ตรวจเฉพาะภาพ');
+ if(weights)try{await detect()}catch{detector=null;$('boxes').textContent='YOLO11n ไม่พร้อม · ใช้ผล MobileNetV2 เท่านั้น'}
+ guide();$('saveReport').disabled=false
+}
+function guide(){
+ if(!snapshot)return;
+ const initial=topGroup.includes('แมลง')?'ตรวจใต้ใบ รอยกัด และตัวแมลงด้วยแว่นขยาย':topGroup.includes('ปกติ')?'เทียบใบที่มีอาการกับใบข้างเคียง ภาพเดียวไม่ยืนยันว่าต้นปกติ':topGroup.includes('วัชพืช')?'ตรวจชนิดพืชและถ่ายใบเป้าหมายให้เต็มกรอบ':'ตรวจขอบรอยและใต้ใบ ถ่ายภาพสองด้านก่อนสรุปสาเหตุ';
+ const advice=[initial,'ตรวจทางน้ำและบันทึกการให้ปุ๋ย เทียบความชื้นและ EC กับเกณฑ์ของแปลงก่อนปรับ','นับต้นที่มีอาการและทำเครื่องหมายจุดที่พบ ภาพเดียวไม่ยืนยันการแพร่กระจาย','ถ่ายทั้งต้น ใต้ใบ และขอบแผลในแสงธรรมชาติ วางไม้บรรทัดข้างรอยเพื่อเทียบขนาด'];
+ $('guide').textContent=snapshot+'\n\nแผนตรวจเบื้องต้นจากกฎ\nตอนนี้ · '+advice[$('focus').selectedIndex]+'\nภายใน 24 ชม. · จดตำแหน่งและจำนวนใบที่มีอาการ\n48–72 ชม. · ถ่ายมุมเดิมแล้วเทียบขนาดรอย ถ้าลุกลามเร็วให้ปรึกษานักวิชาการทันที'
+}
+$('focus').onchange=()=>{$('extra').textContent='';guide()};
+$('saveReport').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+['guide','boxes','finding','extra'].map(id=>$(id).textContent).join('\n\n')],{type:'text/plain;charset=utf-8'}));a.download='Plant-Doctor-'+now()+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+}
