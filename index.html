@@ -1,9 +1,9 @@
 <!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>โครงการพัฒนาระบบเฝ้าระวังและบริหารจัดการความเสี่ยงทางการเกษตรอัจฉริยะด้วยเทคโนโลยี IoT และ AI · ภาพรวมฟาร์ม</title>
-<link rel="stylesheet" href="farm.css"><link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="farm.css?v=field2"><link rel="icon" href="icon.svg">
 <header><div class="wrap bar"><a class="brand" href="./"><b><i data-lucide="sprout"></i></b>AgriRisk Monitor</a>
-<nav><a class="active" href="./">Smart Probe · MQTT</a></nav>
-<button id="bell" aria-label="สถานะระบบ"><i data-lucide="bell"></i></button><span class="avatar">AR</span></div></header>
-<main class="wrap"><div class="project-name">โครงการพัฒนาระบบเฝ้าระวังและบริหารจัดการความเสี่ยงทางการเกษตรอัจฉริยะด้วยเทคโนโลยี IoT และ AI</div>
+<nav id="network"></nav>
+<button id="bell" aria-label="สถานะระบบ"><i data-lucide="settings-2"></i></button><span class="avatar">AR</span></div></header>
+<main class="wrap">
 <section class="hero"><div><small><i data-lucide="calendar-days"></i><span id="today"></span></small>
 <h1>ภาพรวมฟาร์ม</h1><p id="summary"></p>
 <button class="primary" id="source"><i data-lucide="radio"></i><span id="mode"></span><i data-lucide="chevron-down"></i></button></div></section>
@@ -14,8 +14,8 @@
 <section class="box"><div class="row"><h2>สถานะระบบ</h2><button id="details" aria-label="รายละเอียด"><i data-lucide="info"></i></button></div><div id="system"></div>
 <small>เก็บประวัติในเบราว์เซอร์นี้เฉพาะช่วงที่เปิดเว็บ</small></section></div>
 <section class="box"><div class="row"><h2>ประวัติการวัด T-01 <span>จาก MQTT เท่านั้น</span></h2><a id="csv" href="#" class="link"><i data-lucide="download"></i>CSV 24 ชม.</a></div><div id="history"></div></section>
-<footer>AgriRisk Monitor · MQTT / WebSocket</footer></main>
+<footer>โครงการพัฒนาระบบเฝ้าระวังและบริหารจัดการความเสี่ยงทางการเกษตรอัจฉริยะด้วยเทคโนโลยี IoT และ AI</footer></main>
 <dialog id="dialog"><div class="row"><h2>แหล่งข้อมูล T-01</h2><button id="closeBtn" aria-label="ปิด"><i data-lucide="x"></i></button></div><p id="notice"></p>
 <button id="real"><i data-lucide="radio"></i>ใช้หัววัด Smart Probe</button><button id="demo"><i data-lucide="chart-spline"></i>ดูข้อมูลตัวอย่าง</button><p>ข้อมูลตัวอย่างใช้เพื่อสาธิตเท่านั้น ไม่บันทึกลงฐานข้อมูล ต้องเปิดเว็บไว้เพื่อบันทึกข้อมูล</p><p>หัววัดใช้ MQTT สาธารณะ โปรดยืนยันแปลงและค่าที่วัดก่อนตัดสินใจ ข้อมูลเกิน 60 วินาทีจะไม่แสดงเป็นค่าสด</p></dialog>
-<script src="lucide.min.js"></script><script src="mqtt.min.js"></script><script src="farm.js"></script></html>
+<script src="lucide.min.js"></script><script src="mqtt.min.js"></script><script src="farm.js?v=field2"></script></html>
 

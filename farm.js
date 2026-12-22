@@ -1,9 +1,9 @@
 const $=id=>document.getElementById(id),icon=name=>'<i data-lucide="'+name+'"></i>';
 const metrics=[
- ['m','ความชื้นดิน','%','droplets','#2586d6'],
- ['st','อุณหภูมิดิน','°C','thermometer','#e78731'],
- ['h','ความชื้นอากาศ','%','cloud-rain','#149d89'],
- ['ec','ค่าการนำไฟฟ้า','µS/cm','zap','#9061cc'],
+ ['m','ความชื้นดิน','%','droplets','#5cdeff'],
+ ['st','อุณหภูมิดิน','°C','thermometer','#ffae69'],
+ ['h','ความชื้นอากาศ','%','cloud-rain','#6fe3ad'],
+ ['ec','ค่าการนำไฟฟ้า','µS/cm','zap','#bc9aff'],
  ['t','อุณหภูมิอากาศ','°C','sun','#dc7836']
 ];
 let data={rows:[]},selected=0,choice=localStorage.agririskMode||'real',unavailable=false,ai=false;
@@ -19,14 +19,14 @@ function graph(rows,metric,now,mini){
  const [k,,unit,,color]=metric,w=mini?110:Math.max(260,$('chart').clientWidth),h=mini?46:215;
  const span=+$('hours').value*3600,start=now-span;
  const vals=rows.map(r=>r[k]).filter(Number.isFinite);
- if(!vals.length)return mini?'':'ไม่มีข้อมูลในช่วงนี้';
+ if(!vals.length)return mini?'':'<button id="empty" onclick="document.getElementById(&quot;source&quot;).click()">'+icon('chart-no-axes-combined')+'ไม่มีข้อมูลในช่วงนี้ · เลือกแหล่งข้อมูล</button>';
  const lo=Math.min(...vals),hi=Math.max(...vals),pad=Math.max((hi-lo)*.15,1);
  const l=mini?1:45,r=mini?1:22,top=mini?1:12,b=mini?1:32;
  const x=t=>l+(t-start)/span*(w-l-r),y=v=>top+(hi+pad-v)/(hi-lo+2*pad)*(h-top-b);
  let s='',path='',prev=null,id='fade'+k+mini;
  if(!mini)for(let i=0;i<=4;i++){
  const v=lo-pad+(hi-lo+2*pad)*i/4,t=start+span*i/4;
- s+=`<path d="M${l} ${y(v)}H${w-r}" stroke="#e1e9e5" stroke-dasharray="4 4"/><text x="${l-8}" y="${y(v)+4}" text-anchor="end">${+v.toFixed(1)}</text><text x="${x(t)}" y="210" text-anchor="middle">${time(t)}</text>`;
+ s+=`<path d="M${l} ${y(v)}H${w-r}" stroke="#294054" stroke-dasharray="4 4"/><text x="${l-8}" y="${y(v)+4}" text-anchor="end">${+v.toFixed(1)}</text><text x="${x(t)}" y="210" text-anchor="middle">${time(t)}</text>`;
  }
  let first,last;
  function finish(){
@@ -43,13 +43,14 @@ function graph(rows,metric,now,mini){
  }
  finish();
  if(prev)s+=`<circle cx="${last}" cy="${y(prev[k])}" r="${mini?2:4}" fill="${color}"/>`;
- return `<svg class="${mini?'mini':''}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" fill="#73857c" font-size="11"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${color}" stop-opacity=".23"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>${s}</svg>`;
+ return `<svg class="${mini?'mini':''}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" fill="#95adbb" font-size="11"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${color}" stop-opacity=".23"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>${s}</svg>`;
 }
 const showDemo=()=>choice==='demo'||(!choice&&!data.rows.length);
 function render(){
  const now=Math.floor(Date.now()/1000),demo=showDemo(),last=data.rows.at(-1);
  const rows=(demo?sample(now):data.rows).filter(r=>r.ts>=now-+$('hours').value*3600);
  const cur=demo?rows.at(-1):data.live?last:null;
+ $('network').textContent=data.broker?'MQTT เชื่อมต่อแล้ว':'MQTT รอเชื่อมต่อ';$('network').classList.toggle('online',!!data.broker);
  $('today').textContent=new Date().toLocaleDateString('th-TH',{dateStyle:'full'});
  $('summary').textContent='แปลง T-01  ·  กรีนโอ๊ค  ·  '+(demo?'กำลังแสดงข้อมูลตัวอย่าง':data.live?'กำลังรับข้อมูลจากหัววัด':'ไม่มีข้อมูลสดจากหัววัด');
  $('tag').textContent=demo?'ข้อมูลตัวอย่าง':data.live?'ข้อมูลสด':'รอข้อมูล';
