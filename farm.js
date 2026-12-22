@@ -129,26 +129,26 @@ function fieldTools(cur,rows,demo){
 }
 $('photo').onchange=()=>{
  const img=$('preview'),file=$('photo').files[0];
- URL.revokeObjectURL(img.src);img.hidden=true;$('inspect').disabled=true;$('finding').textContent='';
+ URL.revokeObjectURL(img.src);img.hidden=true;$('extra').textContent='';$('describe').disabled=true;$('inspect').disabled=true;$('finding').textContent='';
  if(!file)return;
- img.onload=()=>{img.hidden=false;$('inspect').disabled=false;$('finding').textContent=leafColors()};
+ img.onload=()=>{img.hidden=false;$('describe').disabled=false;$('inspect').disabled=false;$('finding').textContent=leafColors()};
  img.onerror=()=>$('finding').textContent='เปิดภาพไม่ได้ กรุณาเลือกภาพใหม่';
  img.src=URL.createObjectURL(file)
 };
 async function analyzeLeafOrTrend(leaf){
- const out=$(leaf?'finding':'answer'),button=$(leaf?'inspect':'review'),stats=$('stats').textContent;
+ const out=$(leaf?'extra':'answer'),button=$(leaf?'describe':'review'),stats=$('stats').textContent;
  const options={expectedInputs:[{type:'text',languages:['en']},...(leaf?[{type:'image'}]:[])],expectedOutputs:[{type:'text',languages:['en']}]};
- let model;button.disabled=true;out.textContent='กำลังตรวจสอบ AI บนอุปกรณ์…';
+ let model;button.disabled=true;if(leaf){$('photo').disabled=true;$('inspect').disabled=true}out.textContent='กำลังตรวจสอบ AI บนอุปกรณ์…';
  try{
  if(!window.LanguageModel||await LanguageModel.availability(options)==='unavailable')throw Error();
  model=await LanguageModel.create(options);
  const content=leaf?[{type:'text',value:'Describe visible lettuce leaf lesions and suggest field checks. No definitive diagnosis. Briefly.'},{type:'image',value:$('preview')}]:[{type:'text',value:'Suggest field checks for this lettuce sensor range and change. No diagnosis. '+stats}];
  out.textContent=(leaf?'':stats+'\n')+await model.prompt([{role:'user',content}])
  }catch{out.textContent=(leaf?leafColors()+'\n':'')+'AI บนอุปกรณ์ไม่พร้อมใช้งานในเบราว์เซอร์นี้ ยังไม่มีผลวิเคราะห์'}
- finally{model?.destroy();button.disabled=false}
+ finally{model?.destroy();button.disabled=false;if(leaf){$("photo").disabled=false;$("inspect").disabled=false}}
 }
 $('review').onclick=()=>analyzeLeafOrTrend(false);
-$('inspect').onclick=()=>analyzeLeafOrTrend(true);
+$('describe').onclick=()=>analyzeLeafOrTrend(true);
 update();setInterval(update,5000);window.onresize=update;
 function leafColors(){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=180;
@@ -162,3 +162,30 @@ function leafColors(){
  }
  return 'สัดส่วนสีโดยประมาณทั้งภาพรวมพื้นหลัง · เหลือง '+(yellow/324).toFixed(1)+'% · น้ำตาล '+(brown/324).toFixed(1)+'%\nคำนวณจากสีพิกเซลเท่านั้น ไม่ใช่ผลวินิจฉัยโรค'
 }
+let lettuceSession;
+async function startLettuce(){
+ if(!window.ort)await new Promise((resolve,reject)=>{
+ const js=document.createElement('script');js.src='ort.wasm.min.js';js.onload=resolve;js.onerror=reject;document.head.append(js)
+ });
+ ort.env.wasm.numThreads=1;
+ ort.env.wasm.wasmPaths=new URL('./',location.href).href;
+ return ort.InferenceSession.create('lettuce-v1.onnx',{executionProviders:['wasm']})
+}
+$('inspect').onclick=async()=>{
+ const out=$('finding');
+ for(const id of ['inspect','photo','describe'])$(id).disabled=true;
+ out.textContent='กำลังโหลดและวิเคราะห์ภาพในเครื่อง…';
+ try{
+ const model=await(lettuceSession??=startLettuce());
+ const c=document.createElement('canvas');c.width=c.height=224;
+ const ctx=c.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage($('preview'),0,0,224,224);
+ const pixels=ctx.getImageData(0,0,224,224).data,n=224*224,x=new Float32Array(n*3);
+ for(let i=0;i<n;i++)for(let ch=0;ch<3;ch++)x[i+n*ch]=pixels[4*i+ch]/255;
+ const result=await model.run({[model.inputNames[0]]:new ort.Tensor('float32',x,[1,3,224,224])});
+ const labels=['คล้ายอาการจากแบคทีเรีย','คล้ายอาการจากเชื้อรา','คล้ายใบปกติ','คล้ายรอยแมลงทำลาย','คล้ายวัชพืช Shepherd’s purse'];
+ const scores=Array.from(result[model.outputNames[0]].data,(v,i)=>[v,labels[i]]).sort((a,b)=>b[0]-a[0]);
+ if(scores.length!==5||!scores.every(([v])=>Number.isFinite(v)))throw Error();
+ out.textContent='MobileNetV2 · คะแนน 3 กลุ่มแรก\n'+scores.slice(0,3).map(([v,name])=>name+' '+(v*100).toFixed(1)+'%').join('\n')+'\nคะแนนไม่ยืนยันโรค โมเดลไม่มีคลาส INSV, Pythium หรืออาการบวมน้ำ และอาจจัดภาพเหล่านี้ผิดกลุ่ม\n\n'+leafColors()
+ }catch(e){lettuceSession=null;out.textContent='เกิดข้อผิดพลาดในการโหลดหรือรันโมเดล ลองเชื่อมต่ออินเทอร์เน็ตแล้วกดอีกครั้ง\n'+leafColors()}
+ finally{for(const id of ['inspect','photo','describe'])$(id).disabled=false}
+};
