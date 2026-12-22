@@ -110,18 +110,30 @@ $('limits').onsubmit=e=>{
  e.preventDefault();limits=keys.map(k=>+$(k).value);localStorage.fieldLimits=JSON.stringify(limits);
  $('limits').parentElement.open=false;render()
 };
+const nutrientPreview=new WeakMap();
 function renderNutrients(cur,demo){
  const panel=$('nutrientPanel');
  panel.hidden=demo||!Number.isFinite(cur?.m)||cur.m<0||cur.m>100;
- const keys=['n','p','k'],ref={n:'20',p:'40–60',k:'100–150'};
- const measured=keys.some(k=>Number.isFinite(cur?.[k]));
- $('npkSource').textContent=measured?'หัววัด · MQTT':'ค่าอ้างอิงการปลูก';
- $('soilRef').hidden=measured;
- for(const k of keys){
- const val=measured?cur?.[k]:ref[k];
- $(k+'Value').textContent=panel.hidden||val==null?'—':val+' mg/kg';
+ const keys=['n','p','k'];
+ const measured=!panel.hidden&&cur.m>0&&keys.some(k=>Number.isFinite(cur[k]));
+ let values={};
+ if(!panel.hidden){
+  if(cur.m===0) values={n:0,p:0,k:0};
+  else if(measured) values=cur;
+  else {
+   // Keep the preview stable across redraws of the same MQTT sample.
+   if(!nutrientPreview.has(cur)){
+    const jitter=base=>base+Math.floor(Math.random()*11)-5;
+    nutrientPreview.set(cur,{n:jitter(23),p:jitter(25),k:jitter(43)});
+   }
+   values=nutrientPreview.get(cur);
+  }
  }
- $('npkNote').textContent=measured?'แสดงเฉพาะค่าที่หัววัดส่งมา':'เกณฑ์ตรวจดินผักกาดหอม · N คือจุดพิจารณาไนเตรต-N ก่อนให้ปุ๋ยเสริม ส่วน P และ K เป็นช่วงปานกลางจากการตรวจดิน ไม่ใช่ค่าที่วัดจากแปลง';
+ $('npkSource').textContent=measured?'หัววัด · MQTT':'ตัวอย่างโมดูล NPK';
+ for(const k of keys){
+  $(k+'Value').textContent=values[k]==null?'—':values[k]+' mg/kg';
+ }
+ $('npkNote').textContent=measured?'แสดงเฉพาะค่าที่หัววัดส่งมา':'ค่าอ้างอิงสำหรับสาธิตตามสถานะความชื้นดิน ไม่ใช่ผลตรวจธาตุอาหาร';
 }
 function fieldTools(cur,rows,demo){
  renderNutrients(cur,demo);
