@@ -1,0 +1,39 @@
+.offpage,[hidden]{display:none!important}
+.jump a[aria-current]{background:#244336;color:#ceff96;box-shadow:inset 0 -2px #bcf866}
+#overview.hero:before{display:none}
+#overview.hero{min-height:0;background:none;border:0;box-shadow:none;margin:0 0 16px}
+#overview.hero>div{padding:0;width:100%;display:grid;grid-template-columns:1fr auto;align-items:center}
+#overview h1{font-size:30px;margin:0}
+#overview #summary{margin:0;max-width:none}
+#source{grid-area:1/2/4/3;margin:0}
+#panorama{display:grid;grid-template-columns:1.65fr 1fr;gap:16px;margin-bottom:18px}
+#panorama .box{margin:0;min-width:0;padding:18px}
+#panorama .row{margin:0;gap:8px}
+.plot,.weather{display:flex;flex-direction:column;gap:12px}
+.plot h2 small{font-weight:400;display:inline-block;margin-left:6px}
+#field{flex:1;min-height:264px;background:#183634 url(plots.svg) center/100% 100% no-repeat;position:relative;isolation:isolate;border-radius:14px;box-shadow:inset 0 0 32px #041f2766}
+#field.moving{cursor:crosshair;outline:2px dashed #bafa73}
+.north{position:absolute;right:10px;top:8px;color:white;background:#09252ce0;padding:4px 8px;border-radius:7px;font-weight:bold}
+#field .pin{position:absolute;transform:translate(-50%,-50%);border-radius:20px;font:bold 14px Arial;background:#0b2232;color:white;border:2px solid #adcad6;padding:8px 10px;box-shadow:0 4px 10px #0008;min-height:34px}
+#field .pin[aria-pressed=true]{background:#c3ff69;color:#152b23;border-color:#ecffc8;box-shadow:0 0 0 7px #bbff6840,0 4px 12px #011b20aa}
+.nodeInfo small{display:block}
+.nodeInfo a,.weather a{color:#b7f57b}
+#weatherBody{flex:1}
+.wxBig,.wxLine{display:flex;align-items:center;gap:10px}
+.wxBig{font-size:36px;font-weight:700;margin:3px 0 11px}
+.wxBig svg{color:#ffd365;width:38px;height:38px}
+.wxBig small{margin-left:auto;font-weight:400;font-size:14px}
+.wxLine{border-top:1px solid #284050;min-height:40px;color:#bdd3e4;font-size:15px}
+.wxLine b{margin-left:auto;color:white;white-space:nowrap}
+.wxLine svg{color:#72dcce;width:18px}
+#panorama button,#placeForm button{padding:7px 11px;font-size:14px}
+#placeForm input{display:block;width:100%;padding:11px;background:#081c2b;border:1px solid #415865;border-radius:8px;color:white;font-size:16px;margin:5px 0 14px}
+.tools{display:block}#doctor,#analysis,#passport,#records,#risk{margin:18px auto;max-width:940px}
+#doctor input{max-width:100%}
+@media(max-width:960px){#panorama{grid-template-columns:1fr}.jump{display:flex;flex-wrap:nowrap;overflow-x:auto;padding-bottom:5px}.jump a{flex:none;white-space:nowrap;font-size:14px}.jump a[aria-current]{order:0}#field{min-height:245px}}
+@media(max-width:590px){#overview.hero>div{display:block}#overview h1{font-size:24px}#source{margin-top:9px}#panorama .box{padding:12px}.plot h2 small{display:block;margin:0;font-size:12px}#field .pin{font-size:12px;padding:6px}#field{min-height:215px}.nodeInfo a{font-size:13px}.wxLine{font-size:14px}.wxBig{font-size:31px}#choosePlace{max-width:65%}.weather h2{font-size:17px}#panorama .row{flex-wrap:wrap}}
+.plot h2 small,.weather small{letter-spacing:0;text-transform:none}
+#overview.hero,#panorama .plot{overflow:visible}
+#placeForm button{margin:5px 0}
+#choosePlace{color:#ccf7dc}
+@media(max-width:420px){#panorama .row button{font-size:13px;padding:6px 8px}.wxLine{gap:6px}}

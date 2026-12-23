@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380" preserveAspectRatio="none">
+<defs>
+<pattern id="crop" width="24" height="22" patternUnits="userSpaceOnUse"><rect width="24" height="22" fill="#254539"/><path d="M12 0V22" stroke="#40704a" stroke-width="18"/><circle cx="12" cy="12" r="9" fill="#346039"/><circle cx="12" cy="9" r="7" fill="#71ab50"/><circle cx="10" cy="7" r="4" fill="#9cc75a"/></pattern>
+<pattern id="glass" width="62" height="40" patternUnits="userSpaceOnUse"><rect width="62" height="40" fill="#6c9894"/><path d="M5 0H32V40H5Z" fill="#9fc6b5"/><path d="M0 0V40M32 0V40M0 1H62" stroke="#d4ecdd" stroke-width="3"/></pattern>
+<pattern id="trees" width="47" height="45" patternUnits="userSpaceOnUse"><circle cx="21" cy="22" r="20" fill="#123329"/><circle cx="18" cy="20" r="17" fill="#276347"/><circle cx="14" cy="14" r="11" fill="#397952"/></pattern>
+<pattern id="young" width="18" height="24" patternUnits="userSpaceOnUse"><rect width="18" height="24" fill="#365541"/><rect x="2" width="14" height="23" rx="6" fill="#558b4a"/><rect x="4" width="6" height="22" rx="3" fill="#74b562"/></pattern>
+</defs>
+<rect width="800" height="380" fill="#274e3c"/><rect width="800" height="380" fill="url(#trees)"/>
+<rect x="35" y="28" width="730" height="324" rx="25" fill="#60744e"/>
+<path d="M0 191H800M350 0V191L405 213V380" stroke="#b5a47c" stroke-width="23" fill="none"/>
+<path d="M0 191H800M350 0V191L405 213V380" stroke="#ddc7a0" stroke-width="12" fill="none"/>
+<g stroke="#345234" stroke-width="6"><rect x="47" y="38" width="280" height="130" rx="10" fill="url(#crop)"/><rect x="375" y="38" width="270" height="130" rx="10" fill="url(#crop)" style="filter:hue-rotate(265deg)"/><rect x="48" y="218" width="333" height="120" rx="9" fill="url(#young)"/><rect x="428" y="219" width="248" height="117" rx="8" fill="url(#glass)"/></g>
+<rect x="668" y="42" width="80" height="120" rx="20" fill="#258290" stroke="#75bcb0" stroke-width="6"/><path d="M686 84h36m-21 15h29m-47 15h31" stroke="#80c8c3" stroke-width="4"/><rect x="698" y="225" width="51" height="100" fill="url(#trees)"/></svg>
