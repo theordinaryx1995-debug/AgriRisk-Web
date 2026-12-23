@@ -43,9 +43,3 @@ body:not([data-page="sensors"]) #npkWait{display:none}
 #npkWait p,#npk small{color:#b5cada;line-height:1.5}
 #npk small{display:block;margin-top:5px;font-size:14px}
 @media(max-width:560px){#npk small{font-size:12px}}
-
-#potPhoto{display:none}
-body[data-page=sensors] #overview.hero{display:flex;align-items:center;gap:20px}
-body[data-page=sensors] #potPhoto{display:block;flex:none;border-radius:16px;overflow:hidden;background:#e2f1df}
-#potPhoto img{display:block;width:104px;height:160px;object-fit:cover}
-@media(max-width:590px){body[data-page=sensors] #overview.hero{gap:12px}#potPhoto img{width:78px;height:145px}#overview.hero>div{min-width:0}}
