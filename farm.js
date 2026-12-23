@@ -122,7 +122,9 @@ function renderNutrients(cur,demo){
  }
  const keys=['n','p','k'];
  const preview=!panel.hidden&&cur.m>0&&!keys.some(k=>Number.isFinite(cur[k]));
- $('npkTest').hidden=!preview;
+ const heading=$('npkHeading');
+ if(preview)heading.setAttribute('title','ระบบสุ่มค่าเพื่อแสดงผลเมื่อไม่มีข้อมูล NPK จากหัววัด');
+ else heading.removeAttribute('title');
  let values=cur;
  if(preview){
   // Keep generated values on the display only, stable for this MQTT sample.
