@@ -53,7 +53,7 @@ function render(){
  $('summary').textContent='แปลง T-01  ·  กรีนโอ๊ค  ·  '+(demo?'กำลังแสดงข้อมูลตัวอย่าง':data.live?'กำลังรับข้อมูลจากหัววัด':'ไม่มีข้อมูลสดจากหัววัด');
  $('tag').textContent=demo?'ข้อมูลตัวอย่าง':data.live?'ข้อมูลสด':'รอข้อมูล';
  $('mode').textContent=demo?'โหมดตัวอย่าง':'Smart Probe · T-01';
- $('stamp').textContent=demo?'ข้อมูลจำลอง • ไม่บันทึกลงประวัติ':last&&last.ts>=now-86400?'วัดล่าสุด '+new Date(last.ts*1000).toLocaleString('th-TH'):'ยังไม่มีข้อมูลใน 24 ชั่วโมง';
+ $('stamp').textContent=demo?'ข้อมูลตัวอย่าง • ไม่บันทึกลงประวัติ':last&&last.ts>=now-86400?'วัดล่าสุด '+new Date(last.ts*1000).toLocaleString('th-TH'):'ยังไม่มีข้อมูลใน 24 ชั่วโมง';
  $('cards').innerHTML=metrics.map(([k,title,u,ic,c],i)=>`<button data-index="${i}" aria-pressed="${i===selected}" class="card ${i===selected?'selected':''}" style="--c:${c}"><div class="label"><span class="ico">${icon(ic)}</span>${title}</div><div class="value">${fmt(cur?.[k],k)} <span>${u}</span></div>${graph(rows,metrics[i],now,true)}</button>`).join('');
  const [k,title,u,,c]=metrics[selected];
  $('legend').innerHTML=`<b style="background:${c}"></b>${title} (${u}) · ${demo?'ตัวอย่าง':'T-01'}`;
@@ -110,7 +110,7 @@ $('limits').onsubmit=e=>{
  e.preventDefault();limits=keys.map(k=>+$(k).value);localStorage.fieldLimits=JSON.stringify(limits);
  $('limits').parentElement.open=false;render()
 };
-const nutrientPreview=new WeakMap();
+
 function renderNutrients(cur,demo){
  const panel=$('nutrientPanel');
  panel.hidden=demo||!Number.isFinite(cur?.m)||cur.m<0||cur.m>100;
@@ -119,31 +119,10 @@ function renderNutrients(cur,demo){
   wait.hidden=!panel.hidden;
   $('npkWaitText').textContent=demo?'โหมดตัวอย่างแสดงเฉพาะค่าดินหลัก เลือก Smart Probe เพื่อดู NPK เมื่อมีข้อมูลสด':'รอค่าความชื้นดินสดจาก Smart Probe เพื่อแสดง NPK';
  }
- const keys=['n','p','k'];
- const measured=!panel.hidden&&cur.m>0&&keys.some(k=>Number.isFinite(cur[k]));
- let values={};
- if(!panel.hidden){
-  if(cur.m===0) values={n:0,p:0,k:0};
-  else if(measured) values=cur;
-  else {
-   // Keep the preview stable across redraws of the same MQTT sample.
-   if(!nutrientPreview.has(cur)){
-    // Lettuce preview only: above 20 nitrate-N, within medium Olsen P and exchangeable K.
-    // https://www.cdfa.ca.gov/is/ffldrs/frep/FertilizationGuidelines/Lettuce.html
-    const jitter=base=>base+Math.floor(Math.random()*11)-5;
-    nutrientPreview.set(cur,{n:jitter(26),p:jitter(50),k:jitter(125)});
-   }
-   values=nutrientPreview.get(cur);
-  }
+ for(const key of ['n','p','k']){
+  const value=panel.hidden?null:cur.m===0?0:cur[key];
+  $(key+'Value').textContent=Number.isFinite(value)?value+' mg/kg':'—';
  }
- $('npkSource').hidden=!measured;
- $('npkSource').textContent=measured?'หัววัด · MQTT':'';
- $('npkHeading').textContent=!panel.hidden&&!measured&&cur.m>0?'ธาตุอาหารในดิน · NPK (จำลอง)':'ธาตุอาหารในดิน · NPK';
- for(const k of keys){
-  $(k+'Value').textContent=values[k]==null?'—':values[k]+' mg/kg';
- }
- $('npkNote').hidden=!measured;
- $('npkNote').textContent=measured?'แสดงเฉพาะค่าที่หัววัดส่งมา':'';
 }
 function fieldTools(cur,rows,demo){
  renderNutrients(cur,demo);

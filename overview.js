@@ -4,7 +4,7 @@ const nav=document.querySelector('.jump'),hero=el('overview'),grid=document.quer
 nav.firstElementChild.insertAdjacentHTML('afterend','<a href="#sensors"><i data-lucide="activity"></i>เซนเซอร์</a>');
 const links=[...nav.querySelectorAll('a')];
 hero.insertAdjacentHTML('afterend',`<div id="panorama">
-<section class="box plot"><div class="row"><h2>ผังฟาร์ม <small>มุมสูง · แผนผังจำลอง</small></h2><button id="moveNode">ย้ายจุด</button></div>
+<section class="box plot"><div class="row"><h2>ผังฟาร์ม <small>มุมมองจากด้านบน</small></h2><button id="moveNode">ย้ายจุด</button></div>
 <div id="field" aria-label="แผนผังตำแหน่งโหนด"><span class="north">↑ N</span></div>
 <div class="row nodeInfo"><div><b id="nodeName"></b><small id="nodeState"></small></div><a href="#sensors" id="nodeDetail">ดูเซนเซอร์ →</a></div></section>
 <section class="box weather"><div class="row"><h2>อากาศวันนี้</h2><button id="choosePlace" aria-label="ตั้งพิกัดอากาศ"><i data-lucide="map-pin"></i><span id="place"></span></button></div>
