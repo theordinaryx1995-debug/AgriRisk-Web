@@ -111,6 +111,7 @@ $('limits').onsubmit=e=>{
  $('limits').parentElement.open=false;render()
 };
 
+const npkPreview=new WeakMap();
 function renderNutrients(cur,demo){
  const panel=$('nutrientPanel');
  panel.hidden=demo||!Number.isFinite(cur?.m)||cur.m<0||cur.m>100;
@@ -119,8 +120,20 @@ function renderNutrients(cur,demo){
   wait.hidden=!panel.hidden;
   $('npkWaitText').textContent=demo?'โหมดตัวอย่างแสดงเฉพาะค่าดินหลัก เลือก Smart Probe เพื่อดู NPK เมื่อมีข้อมูลสด':'รอค่าความชื้นดินสดจาก Smart Probe เพื่อแสดง NPK';
  }
- for(const key of ['n','p','k']){
-  const value=panel.hidden?null:cur.m===0?0:cur[key];
+ const keys=['n','p','k'];
+ const preview=!panel.hidden&&cur.m>0&&!keys.some(k=>Number.isFinite(cur[k]));
+ $('npkTest').hidden=!preview;
+ let values=cur;
+ if(preview){
+  // Keep generated values on the display only, stable for this MQTT sample.
+  if(!npkPreview.has(cur)){
+   const jitter=base=>base+Math.floor(Math.random()*11)-5;
+   npkPreview.set(cur,{n:jitter(26),p:jitter(50),k:jitter(125)});
+  }
+  values=npkPreview.get(cur);
+ }
+ for(const key of keys){
+  const value=panel.hidden?null:cur.m===0?0:values[key];
   $(key+'Value').textContent=Number.isFinite(value)?value+' mg/kg':'—';
  }
 }
