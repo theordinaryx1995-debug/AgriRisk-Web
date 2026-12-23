@@ -37,3 +37,9 @@
 #placeForm button{margin:5px 0}
 #choosePlace{color:#ccf7dc}
 @media(max-width:420px){#panorama .row button{font-size:13px;padding:6px 8px}.wxLine{gap:6px}}
+
+body:not([data-page="sensors"]) #npkWait{display:none}
+#npkWait{margin:16px 0}
+#npkWait p,#npk small{color:#b5cada;line-height:1.5}
+#npk small{display:block;margin-top:5px;font-size:14px}
+@media(max-width:560px){#npk small{font-size:12px}}

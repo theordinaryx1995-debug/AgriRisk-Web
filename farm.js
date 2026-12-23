@@ -114,6 +114,11 @@ const nutrientPreview=new WeakMap();
 function renderNutrients(cur,demo){
  const panel=$('nutrientPanel');
  panel.hidden=demo||!Number.isFinite(cur?.m)||cur.m<0||cur.m>100;
+ const wait=$('npkWait');
+ if(wait){
+  wait.hidden=!panel.hidden;
+  $('npkWaitText').textContent=demo?'โหมดตัวอย่างแสดงเฉพาะค่าดินหลัก เลือก Smart Probe เพื่อดู NPK เมื่อมีข้อมูลสด':'รอค่าความชื้นดินสดจาก Smart Probe เพื่อแสดง NPK';
+ }
  const keys=['n','p','k'];
  const measured=!panel.hidden&&cur.m>0&&keys.some(k=>Number.isFinite(cur[k]));
  let values={};
