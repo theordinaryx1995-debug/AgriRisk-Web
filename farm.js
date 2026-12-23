@@ -136,11 +136,14 @@ function renderNutrients(cur,demo){
    values=nutrientPreview.get(cur);
   }
  }
- $('npkSource').textContent=measured?'หัววัด · MQTT':'ตัวอย่างโมดูล NPK';
+ $('npkSource').hidden=!measured;
+ $('npkSource').textContent=measured?'หัววัด · MQTT':'';
+ $('npkHeading').textContent=!panel.hidden&&!measured&&cur.m>0?'ธาตุอาหารในดิน · NPK (จำลอง)':'ธาตุอาหารในดิน · NPK';
  for(const k of keys){
   $(k+'Value').textContent=values[k]==null?'—':values[k]+' mg/kg';
  }
- $('npkNote').textContent=measured?'แสดงเฉพาะค่าที่หัววัดส่งมา':'ตัวอย่างสำหรับผักสลัดปลูกในดิน · ค่าสุ่มเพื่อสาธิต ไม่ใช่ผลตรวจดิน';
+ $('npkNote').hidden=!measured;
+ $('npkNote').textContent=measured?'แสดงเฉพาะค่าที่หัววัดส่งมา':'';
 }
 function fieldTools(cur,rows,demo){
  renderNutrients(cur,demo);
